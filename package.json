@@ -1,11 +1,59 @@
 {
   "name": "screenshare-p2p",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "main": "electron-main.cjs",
-  "scripts": { "dev": "node server.js", "build": "vite build", "preview": "vite preview", "start": "node server.js", "desktop": "electron .", "package": "npm run build && electron-builder --win nsis", "package:portable": "npm run build && electron-builder --win portable" },
-  "dependencies": { "@vitejs/plugin-react": "latest", "vite": "latest", "react": "latest", "react-dom": "latest", "lucide-react": "latest", "ws": "latest" },
-  "devDependencies": { "electron": "latest", "electron-builder": "latest" },
-  "build": { "appId": "com.screenshare.p2p", "productName": "ScreenShare-P2P", "directories": { "output": "release" }, "files": ["dist/**/*", "src/**/*", "electron-main.cjs", "preload.cjs", "server.js", "vite.config.js", "package.json", "node_modules/**/*"], "win": { "target": "nsis", "artifactName": "ScreenShare-P2P-Setup-${version}.${ext}" }, "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }, "portable": { "artifactName": "ScreenShare-P2P-Portable-${version}.${ext}" } }
+  "scripts": {
+    "dev": "node server.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "desktop": "electron .",
+    "package": "npm run build && electron-builder --win nsis",
+    "package:portable": "npm run build && electron-builder --win portable"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "loopback-capture": "^5.0.0",
+    "lucide-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "vite": "latest",
+    "ws": "latest"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.screenshare.p2p",
+    "productName": "ScreenShare-P2P",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "src/**/*",
+      "electron-main.cjs",
+      "preload.cjs",
+      "server.js",
+      "vite.config.js",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "ScreenShare-P2P-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "ScreenShare-P2P-Portable-${version}.${ext}"
+    }
+  }
 }
