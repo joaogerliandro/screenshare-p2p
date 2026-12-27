@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "application-loopback": "^1.2.7",
     "loopback-capture": "^5.0.0",
     "lucide-react": "latest",
     "react": "latest",
