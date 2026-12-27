@@ -1,0 +1,10 @@
+{
+  "name": "screenshare-p2p",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron-main.cjs",
+  "scripts": { "dev": "node server.js", "build": "vite build", "preview": "vite preview", "start": "node server.js", "desktop": "electron ." },
+  "dependencies": { "@vitejs/plugin-react": "latest", "vite": "latest", "react": "latest", "react-dom": "latest", "lucide-react": "latest", "ws": "latest", "electron": "latest" },
+  "devDependencies": {}
+}
