@@ -1,7 +1,7 @@
 {
   "name": "screenshare-p2p",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "electron-main.cjs",
   "scripts": {
@@ -16,6 +16,7 @@
   "dependencies": {
     "@vitejs/plugin-react": "latest",
     "application-loopback": "^1.2.7",
+    "electron-updater": "^6.8.11",
     "loopback-capture": "^5.0.0",
     "lucide-react": "latest",
     "react": "latest",
@@ -30,6 +31,14 @@
   "build": {
     "appId": "com.screenshare.p2p",
     "productName": "ScreenShare-P2P",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "joaogerliandro",
+        "repo": "screenshare-p2p",
+        "releaseType": "release"
+      }
+    ],
     "directories": {
       "output": "release"
     },
