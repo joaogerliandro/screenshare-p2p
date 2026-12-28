@@ -3,11 +3,16 @@ const{autoUpdater}=require('electron-updater');
 const http=require('node:http');
 const{spawn}=require('node:child_process');
 const path=require('node:path');
+const fs=require('node:fs/promises');
 
 let server;
 let audioCaptureWebContents=null;
 let applicationLoopback=null;
 let processWindowList=null;
+const fileTransfers=new Map();
+const fileTransferRoot=()=>path.join(app.getPath('temp'),'screenshare-p2p-files');
+const filePathFor=id=>path.join(fileTransferRoot(),`${String(id).replace(/[^a-zA-Z0-9_-]/g,'_')}.part`);
+const removeFileTransfer=async id=>{const entry=fileTransfers.get(id);if(entry){try{await entry.handle.close()}catch{}fileTransfers.delete(id)}try{await fs.unlink(filePathFor(id))}catch{} };
 try{processWindowList=require('application-loopback');const executablesRoot=app.isPackaged?path.join(process.resourcesPath,'app.asar.unpacked','node_modules','application-loopback','bin'):path.join(__dirname,'node_modules','application-loopback','bin');processWindowList.setExecutablesRoot(executablesRoot)}catch{}
 try{const{LoopbackCapture}=require('loopback-capture');applicationLoopback=new LoopbackCapture()}catch{}
 
@@ -20,6 +25,11 @@ ipcMain.handle('screen-share:get-sources',async()=>{const sources=await desktopC
 ipcMain.handle('screen-share:start-audio',async(event,{mode,processId})=>{if(!applicationLoopback||!processId)return false;stopApplicationAudio();try{audioCaptureWebContents=event.sender;const onData=chunk=>{if(audioCaptureWebContents&&!audioCaptureWebContents.isDestroyed())audioCaptureWebContents.send('screen-share:application-audio-chunk',Buffer.from(chunk))};if(mode==='exclude-system')applicationLoopback.startSystemAudio(onData,Number(processId));else applicationLoopback.start(Number(processId),onData);return true}catch{stopApplicationAudio();return false}});
 ipcMain.handle('screen-share:stop-application-audio',()=>{stopApplicationAudio();return true});
 ipcMain.handle('screen-share:set-fullscreen',(event,enabled)=>{const win=BrowserWindow.fromWebContents(event.sender);if(!win)return false;const fullscreen=Boolean(enabled);win.setFullScreen(fullscreen);return fullscreen});
+ipcMain.handle('file-transfer:start',async(_,meta)=>{if(!meta?.id||!Number.isFinite(meta.size)||meta.size<0)return false;await removeFileTransfer(meta.id);await fs.mkdir(fileTransferRoot(),{recursive:true});const filePath=filePathFor(meta.id),handle=await fs.open(filePath,'w');fileTransfers.set(meta.id,{handle,size:meta.size,received:0,filePath});return true});
+ipcMain.handle('file-transfer:append',async(_,payload)=>{const entry=fileTransfers.get(payload?.id);if(!entry||!payload?.chunk)return null;const chunk=Buffer.from(payload.chunk);await entry.handle.write(chunk,0,chunk.length,entry.received);entry.received+=chunk.length;return entry.received});
+ipcMain.handle('file-transfer:finish',async(_,payload)=>{const entry=fileTransfers.get(payload?.id);if(!entry)return false;await entry.handle.close();entry.closed=true;return true});
+ipcMain.handle('file-transfer:save',async(event,payload)=>{const entry=fileTransfers.get(payload?.id);if(!entry)return{saved:false};const win=BrowserWindow.fromWebContents(event.sender),result=await dialog.showSaveDialog(win,{title:'Salvar arquivo recebido',defaultPath:path.basename(payload.name||'arquivo')});if(result.canceled||!result.filePath){await removeFileTransfer(payload.id);return{saved:false,canceled:true}}try{await fs.copyFile(entry.filePath,result.filePath);await removeFileTransfer(payload.id);return{saved:true,path:result.filePath}}catch{await removeFileTransfer(payload.id);return{saved:false}}});
+ipcMain.handle('file-transfer:cancel',async(_,payload)=>{await removeFileTransfer(payload?.id);return true});
 
 app.whenReady().then(async()=>{session.defaultSession.setPermissionRequestHandler((webContents,permission,callback)=>callback(['media','display-capture'].includes(permission)));if(app.isPackaged){const win=createWindow();setupAutoUpdater(win)}else{const node=process.env.npm_node_execpath||process.env.NODE||'node';server=spawn(node,[path.join(__dirname,'server.js')],{stdio:'inherit'});await waitForServer();createWindow()}app.on('activate',()=>BrowserWindow.getAllWindows().length===0&&createWindow())});
-app.on('window-all-closed',()=>{stopApplicationAudio();if(server)server.kill();if(process.platform!=='darwin')app.quit()});
+app.on('window-all-closed',()=>{stopApplicationAudio();Promise.all([...fileTransfers.keys()].map(removeFileTransfer));if(server)server.kill();if(process.platform!=='darwin')app.quit()});
